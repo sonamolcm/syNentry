@@ -1,0 +1,135 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Users & Members | Synentry Admin{% endblock %}
+{% block page_heading %}Users & Members{% endblock %}
+
+{% block topbar_buttons %}
+{% if admin_perms.users_export %}
+<a href="{% url 'dashboard-export-users' %}?status={{ status_filter }}&q={{ q|urlencode }}{% if current_dept %}&dept={{ current_dept }}{% endif %}" class="btn btn-soft">
+  <i data-lucide="download" style="width:16px;height:16px;"></i> Export CSV
+</a>
+{% endif %}
+{% if admin_perms.users_create %}
+<a href="/admin/app/user/add/" class="btn btn-primary">
+  <i data-lucide="user-plus" style="width:16px;height:16px;"></i> Add User
+</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <form method="get" class="filter-bar" id="userSearchForm">
+      <div class="search-wrap">
+        <input type="text" id="userSearchInput" name="q" value="{{ q }}" class="search-input" placeholder="Search name, phone, city, pass ID..." autocomplete="off" />
+        <a href="?status={{ status_filter }}{% if current_dept %}&dept={{ current_dept }}{% endif %}" id="clearSearchBtn" class="search-clear" title="Clear search" {% if not q %}style="display:none;"{% endif %}>✕</a>
+      </div>
+      <input type="hidden" name="status" value="{{ status_filter }}" />
+      {% if current_dept %}<input type="hidden" name="dept" value="{{ current_dept }}" />{% endif %}
+      <button type="submit" class="btn btn-primary" style="padding:9px 16px;">Search</button>
+    </form>
+    <div class="filter-bar">
+      <a href="?status=all&q={{ q }}{% if current_dept %}&dept={{ current_dept }}{% endif %}" class="tab-pill {% if status_filter == 'all' %}active{% endif %}">All</a>
+      <a href="?status=members&q={{ q }}{% if current_dept %}&dept={{ current_dept }}{% endif %}" class="tab-pill {% if status_filter == 'members' %}active{% endif %}">Active Members</a>
+      <a href="?status=pending&q={{ q }}{% if current_dept %}&dept={{ current_dept }}{% endif %}" class="tab-pill {% if status_filter == 'pending' %}active{% endif %}">Pending Payment</a>
+      <a href="?status=assessed&q={{ q }}{% if current_dept %}&dept={{ current_dept }}{% endif %}" class="tab-pill {% if status_filter == 'assessed' %}active{% endif %}">Assessed</a>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Location & Education</th>
+          <th>Membership</th>
+          <th>Pathway</th>
+          <th>Level & XP</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div class="avatar-circle" style="background:#7C3AED;color:#FFFFFF;">{{ u.initials }}</div>
+              <div>
+                <div style="font-weight:700;">{{ u.full_name|default:"Unnamed User" }}</div>
+                <div style="font-size:0.75rem;color:#64748B;">{{ u.formatted_phone }}</div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <div style="font-weight:600;">{{ u.place|default:"—" }}</div>
+            <div style="font-size:0.74rem;color:#64748B;">{{ u.educational_qualification|default:"Not provided" }}</div>
+          </td>
+          <td>
+            {% if u.is_member %}
+              <span class="pill pill-green">✓ {{ u.career_pass_id|default:"Active" }}</span>
+            {% else %}
+              <span class="pill pill-amber">Pending Payment</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if u.selected_pathway %}
+              <span class="pill pill-violet">{{ u.selected_pathway.title }}</span>
+            {% else %}
+              <span class="pill pill-gray">Not selected</span>
+            {% endif %}
+          </td>
+          <td>
+            <div style="font-weight:700;">{{ u.level_badge }}</div>
+            <div style="font-size:0.74rem;color:#7C3AED;font-weight:600;">{{ u.xp_points }} XP</div>
+          </td>
+          <td>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <a href="{% url 'dashboard-member-timeline' u.id %}{% if current_dept %}?dept={{ current_dept }}{% endif %}" class="btn btn-violet">Timeline</a>
+              {% if admin_perms.users_approve or admin_perms.users_manage %}
+                {% if not u.is_member %}
+                <form method="post" action="{% url 'dashboard-activate-member' u.id %}" style="display:inline;">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                  <button type="submit" class="btn btn-emerald">Activate</button>
+                </form>
+                {% endif %}
+              {% endif %}
+              {% if admin_perms.users_edit %}
+                <a href="/admin/app/user/{{ u.id }}/change/" class="btn btn-blue">Edit</a>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" style="text-align:center;color:#94A3B8;padding:28px;">No matching users found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const input = document.getElementById('userSearchInput');
+    const clearBtn = document.getElementById('clearSearchBtn');
+    if (!input || !clearBtn) return;
+
+    function syncClearBtn() {
+      clearBtn.style.display = input.value.trim().length > 0 ? 'inline-flex' : 'none';
+    }
+
+    input.addEventListener('input', syncClearBtn);
+    clearBtn.addEventListener('click', function (e) {
+      const hadServerQuery = {{ q|yesno:"true,false" }};
+      input.value = '';
+      syncClearBtn();
+      if (!hadServerQuery) {
+        e.preventDefault();
+        input.focus();
+      }
+    });
+  })();
+</script>
+{% endblock %}
+

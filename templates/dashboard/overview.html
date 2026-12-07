@@ -1,0 +1,231 @@
+{% extends "dashboard/base.html" %}
+{% block title %}{% if dept_page_title %}{{ dept_page_title }}{% else %}Overview | SyNentry Admin{% endif %}{% endblock %}
+{% block page_heading %}{% if dept_welcome_heading %}{{ dept_welcome_heading }}{% else %}Platform Overview{% endif %}{% endblock %}
+
+{% block topbar_buttons %}
+{% if admin_perms.journey_manage and current_dept in 'academic,community' or admin_perms.journey_manage and not current_dept %}
+<a href="/admin/app/studysession/add/" class="btn btn-primary">
+  <i data-lucide="plus" style="width:16px;height:16px;"></i> Add Session
+</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+{% if dept_intro %}
+<div class="card" style="padding:14px 20px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-left:4px solid var(--theme-focus-color);">
+  <p style="font-size:0.88rem;color:#334155;font-weight:500;line-height:1.5;margin:0;">{{ dept_intro }}</p>
+</div>
+{% endif %}
+{% if dept_note %}
+<div class="flash" style="background:linear-gradient(135deg,#FEF3C7,#FDE68A);border-color:#F59E0B;color:#92400E;">
+  {{ dept_note }}
+</div>
+{% endif %}
+
+{% if dept_kpis %}
+<div class="kpi-grid">
+  {% for k in dept_kpis %}
+  <div class="kpi-card {{ k.cls }}">
+    <div class="kpi-top">
+      <span class="kpi-label">{{ k.label }}</span>
+      <div class="kpi-icon"><i data-lucide="{{ k.icon }}"></i></div>
+    </div>
+    <div class="kpi-value">{{ k.value }}</div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="kpi-grid">
+  <div class="kpi-card kpi-violet">
+    <div class="kpi-top">
+      <span class="kpi-label">Total Users</span>
+      <div class="kpi-icon"><i data-lucide="users"></i></div>
+    </div>
+    <div class="kpi-value">{{ total_users }}</div>
+  </div>
+
+  <div class="kpi-card kpi-emerald">
+    <div class="kpi-top">
+      <span class="kpi-label">Total Members</span>
+      <div class="kpi-icon"><i data-lucide="shield-check"></i></div>
+    </div>
+    <div class="kpi-value">{{ active_members }}</div>
+  </div>
+
+  <div class="kpi-card kpi-amber">
+    <div class="kpi-top">
+      <span class="kpi-label">Total Revenue</span>
+      <div class="kpi-icon"><i data-lucide="indian-rupee"></i></div>
+    </div>
+    <div class="kpi-value">₹{{ total_revenue }}</div>
+  </div>
+
+  <div class="kpi-card kpi-cyan">
+    <div class="kpi-top">
+      <span class="kpi-label">Assessments Done</span>
+      <div class="kpi-icon"><i data-lucide="award"></i></div>
+    </div>
+    <div class="kpi-value">{{ assessments_done }}</div>
+  </div>
+
+  <div class="kpi-card kpi-rose">
+    <div class="kpi-top">
+      <span class="kpi-label">Community Posts</span>
+      <div class="kpi-icon"><i data-lucide="message-circle-heart"></i></div>
+    </div>
+    <div class="kpi-value">{{ posts_count }}</div>
+  </div>
+
+  <div class="kpi-card kpi-purple">
+    <div class="kpi-top">
+      <span class="kpi-label">Open Support</span>
+      <div class="kpi-icon"><i data-lucide="headphones"></i></div>
+    </div>
+    <div class="kpi-value">{{ open_tickets }}</div>
+  </div>
+</div>
+{% endif %}
+
+{% if not dept_kpis or show_funnel_chart or show_pathway_chart %}
+<div class="grid-2">
+  {% if not dept_kpis or show_funnel_chart %}
+  <div class="card">
+    <div class="card-header">
+      <h3>{{ funnel_chart_title|default:"Onboarding Funnel" }}</h3>
+    </div>
+    <canvas id="funnelChart" height="190"></canvas>
+  </div>
+  {% endif %}
+
+  {% if not dept_kpis or show_pathway_chart %}
+  <div class="card">
+    <div class="card-header">
+      <h3>{{ pathway_chart_title|default:"Pathway Distribution" }}</h3>
+    </div>
+    <div style="max-height: 230px; display: flex; justify-content: center;">
+      <canvas id="pathwayChart"></canvas>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if dept_summary_title and dept_summary_columns %}
+<div class="card">
+  <div class="card-header">
+    <h3>{{ dept_summary_title }}</h3>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          {% for col in dept_summary_columns %}
+          <th>{{ col }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in dept_summary_rows %}
+        <tr>
+          {% for cell in row %}
+          <td>{{ cell }}</td>
+          {% endfor %}
+        </tr>
+        {% empty %}
+        <tr><td colspan="{{ dept_summary_columns|length }}" style="text-align:center;color:#94A3B8;padding:24px;">{{ dept_empty_message|default:"No data available yet." }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<script type="application/json" id="overview-chart-data">
+  {
+    "funnelLabels": {{ funnel_labels_json|safe }},
+    "funnelCounts": {{ funnel_counts_json|safe }},
+    "pathwayLabels": {{ pathway_labels_json|safe }},
+    "pathwayCounts": {{ pathway_counts_json|safe }},
+    "pathwayColors": {{ pathway_colors_json|safe }}
+  }
+</script>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function readChartData(rootDoc) {
+    const el = (rootDoc || document).getElementById('overview-chart-data');
+    return el ? JSON.parse(el.textContent) : null;
+  }
+
+  function initCharts() {
+    const data = readChartData(document);
+    if (!data) return;
+
+    const bodyStyle = getComputedStyle(document.body);
+    const themeChartColors = [
+      bodyStyle.getPropertyValue('--chart-1').trim() || '#7C3AED',
+      bodyStyle.getPropertyValue('--chart-2').trim() || '#6366F1',
+      bodyStyle.getPropertyValue('--chart-3').trim() || '#10B981',
+      bodyStyle.getPropertyValue('--chart-4').trim() || '#06B6D4',
+      bodyStyle.getPropertyValue('--chart-5').trim() || '#EC4899'
+    ];
+
+    const funnelEl = document.getElementById('funnelChart');
+    if (funnelEl) {
+      if (window.funnelChartInstance) window.funnelChartInstance.destroy();
+      window.funnelChartInstance = new Chart(funnelEl.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: data.funnelLabels,
+          datasets: [{
+            label: 'Users',
+            data: data.funnelCounts,
+            backgroundColor: themeChartColors,
+            borderRadius: 10,
+            borderSkipped: false
+          }]
+        },
+        options: {
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: '#F1F5F9' } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    const pathwayEl = document.getElementById('pathwayChart');
+    if (pathwayEl) {
+      if (window.pathwayChartInstance) window.pathwayChartInstance.destroy();
+      const useDeptPalette = !document.body.classList.contains('theme-super-admin');
+      const doughnutColors = useDeptPalette ? themeChartColors : data.pathwayColors;
+      window.pathwayChartInstance = new Chart(pathwayEl.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: data.pathwayLabels,
+          datasets: [{
+            data: data.pathwayCounts,
+            backgroundColor: doughnutColors,
+            borderWidth: 3,
+            borderColor: '#ffffff'
+          }]
+        },
+        options: {
+          cutout: '64%',
+          plugins: {
+            legend: { position: 'bottom', labels: { usePointStyle: true, padding: 14 } }
+          }
+        }
+      });
+    }
+  }
+
+  window.updateOverviewCharts = function (doc) {
+    initCharts();
+  };
+
+  initCharts();
+</script>
+{% endblock %}

@@ -1,0 +1,135 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Pathways & Assessments | Synentry Admin{% endblock %}
+{% block page_heading %}Pathways & Initial Assessments{% endblock %}
+
+{% block topbar_buttons %}
+{% if admin_perms.assessments_export %}
+<a href="{% url 'dashboard-export-assessments' %}{% if current_dept %}?dept={{ current_dept }}{% endif %}" class="btn btn-soft">
+  <i data-lucide="download" style="width:16px;height:16px;"></i> Export CSV
+</a>
+{% endif %}
+{% if admin_perms.assessments_create %}
+<a href="/admin/app/assessmentquestion/add/" class="btn btn-primary">
+  <i data-lucide="plus" style="width:16px;height:16px;"></i> Add Question
+</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<style>
+  @keyframes pathwayPump {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.025); }
+  }
+  .pathway-pump-card {
+    border-radius: 20px;
+    padding: 20px 22px;
+    color: #FFFFFF;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    position: relative;
+    overflow: hidden;
+    animation: pathwayPump 3.2s ease-in-out infinite;
+    transition: transform 0.22s ease, box-shadow 0.22s ease;
+  }
+  .pathway-pump-card:nth-child(2) { animation-delay: 0.4s; }
+  .pathway-pump-card:nth-child(3) { animation-delay: 0.8s; }
+  .pathway-pump-card:nth-child(4) { animation-delay: 1.2s; }
+  .pathway-pump-card:hover {
+    animation-play-state: paused;
+    transform: translateY(-6px) scale(1.03);
+  }
+  .pathway-pump-card::after {
+    content: "";
+    position: absolute;
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.14);
+    top: -36px;
+    right: -28px;
+    pointer-events: none;
+  }
+  .pw-1 { background: linear-gradient(135deg, #6D28D9 0%, #9333EA 100%); box-shadow: 0 14px 28px rgba(109, 40, 217, 0.28); }
+  .pw-2 { background: linear-gradient(135deg, #EA580C 0%, #F59E0B 100%); box-shadow: 0 14px 28px rgba(234, 88, 12, 0.28); }
+  .pw-3 { background: linear-gradient(135deg, #059669 0%, #14B8A6 100%); box-shadow: 0 14px 28px rgba(5, 150, 105, 0.28); }
+  .pw-4 { background: linear-gradient(135deg, #2563EB 0%, #0EA5E9 100%); box-shadow: 0 14px 28px rgba(37, 99, 235, 0.28); }
+</style>
+
+<div class="kpi-grid">
+  {% for p in pathways %}
+  <div class="pathway-pump-card pw-{% cycle '1' '2' '3' '4' %}">
+    <div style="display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1;">
+      <div style="width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,0.22);color:#FFFFFF;display:grid;place-items:center;">
+        <i data-lucide="{{ p.icon|default:'compass' }}" style="width:20px;height:20px;"></i>
+      </div>
+      <span style="font-weight:800;font-size:0.78rem;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,0.22);color:#FFFFFF;">
+        {{ p.user_count }} Enrolled
+      </span>
+    </div>
+    <div style="position:relative;z-index:1;">
+      <h4 style="font-size:1.04rem;font-weight:800;margin-bottom:5px;color:#FFFFFF;">{{ p.title }}</h4>
+      <p style="font-size:0.82rem;color:rgba(255,255,255,0.92);line-height:1.45;">{{ p.subtitle }}</p>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card" style="margin-top:22px;">
+  <div class="card-header">
+    <h3>📊 Member Assessment Reports</h3>
+    {% if admin_perms.assessments_edit %}
+    <a href="/admin/app/assessmentquestion/" class="btn btn-blue">Manage {{ questions|length }} Questions</a>
+    {% endif %}
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Member</th>
+          <th>Pathway</th>
+          <th>Readiness Score</th>
+          <th>Key Strengths</th>
+          <th>Skill Gaps</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in submissions %}
+        <tr>
+          <td>
+            <div style="font-weight:700;">{{ s.user.full_name|default:s.user.phone_number }}</div>
+            <div style="font-size:0.74rem;color:#64748B;">{{ s.user.formatted_phone }}</div>
+          </td>
+          <td>{{ s.pathway.title|default:"General" }}</td>
+          <td>
+            <div class="progress-track"><div class="progress-fill" style="width:{{ s.readiness_score }}%;"></div></div>
+            <strong>{{ s.readiness_score }}%</strong>
+          </td>
+          <td>
+            {% for item in s.key_strengths %}
+              <span class="pill pill-green" style="margin:2px;">{{ item }}</span>
+            {% empty %}—{% endfor %}
+          </td>
+          <td>
+            {% for item in s.skill_gaps %}
+              <span class="pill pill-rose" style="margin:2px;">{{ item }}</span>
+            {% empty %}—{% endfor %}
+          </td>
+          <td>
+            {% if s.status == 'completed' %}
+              <span class="pill pill-violet">Completed</span>
+            {% else %}
+              <span class="pill pill-amber">In Progress</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" style="text-align:center;color:#94A3B8;padding:28px;">No assessment submissions yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

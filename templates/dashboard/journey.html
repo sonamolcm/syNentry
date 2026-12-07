@@ -1,0 +1,91 @@
+{% extends "dashboard/base.html" %}
+{% block title %}6-Month Journey | Synentry Admin{% endblock %}
+{% block page_heading %}6-Month Career Journey & Tools{% endblock %}
+
+{% block topbar_buttons %}
+{% if admin_perms.journey_create %}
+<a href="/admin/app/studysession/add/" class="btn btn-primary">
+  <i data-lucide="plus" style="width:16px;height:16px;"></i> Add Session
+</a>
+<a href="/admin/app/journeytask/add/" class="btn btn-blue" style="padding:10px 16px;font-size:0.84rem;border-radius:12px;">
+  <i data-lucide="check-square" style="width:16px;height:16px;"></i> Add Task
+</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<style>
+  .journey-month-card {
+    border-radius: 20px;
+    padding: 22px 24px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .journey-month-card:hover { transform: translateY(-3px); }
+  .jm-1 { background: linear-gradient(145deg, #F5F3FF 0%, #FFFFFF 100%); border: 1.5px solid #DDD6FE; border-top: 5px solid #7C3AED; }
+  .jm-2 { background: linear-gradient(145deg, #EFF6FF 0%, #FFFFFF 100%); border: 1.5px solid #BFDBFE; border-top: 5px solid #2563EB; }
+  .jm-3 { background: linear-gradient(145deg, #ECFDF5 0%, #FFFFFF 100%); border: 1.5px solid #A7F3D0; border-top: 5px solid #059669; }
+  .jm-4 { background: linear-gradient(145deg, #FFFBEB 0%, #FFFFFF 100%); border: 1.5px solid #FDE68A; border-top: 5px solid #D97706; }
+  .jm-5 { background: linear-gradient(145deg, #FFF1F2 0%, #FFFFFF 100%); border: 1.5px solid #FECDD3; border-top: 5px solid #E11D48; }
+  .jm-6 { background: linear-gradient(145deg, #ECFEFF 0%, #FFFFFF 100%); border: 1.5px solid #A5F3FC; border-top: 5px solid #0891B2; }
+
+  .ai-tool-card {
+    padding: 18px 20px;
+    border-radius: 18px;
+    color: #FFFFFF;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .ai-tool-card:hover { transform: translateY(-3px); }
+  .at-1 { background: linear-gradient(135deg, #6D28D9 0%, #9333EA 100%); box-shadow: 0 12px 24px rgba(109, 40, 217, 0.24); }
+  .at-2 { background: linear-gradient(135deg, #059669 0%, #14B8A6 100%); box-shadow: 0 12px 24px rgba(5, 150, 105, 0.24); }
+  .at-3 { background: linear-gradient(135deg, #EA580C 0%, #F59E0B 100%); box-shadow: 0 12px 24px rgba(234, 88, 12, 0.24); }
+  .at-4 { background: linear-gradient(135deg, #2563EB 0%, #0EA5E9 100%); box-shadow: 0 12px 24px rgba(37, 99, 235, 0.24); }
+</style>
+
+<div class="grid-2">
+  {% for m in months %}
+  <div class="card journey-month-card jm-{% cycle '1' '2' '3' '4' '5' '6' %}" style="margin-bottom:0;">
+    <div class="card-header" style="margin-bottom:12px;">
+      <div>
+        <span class="pill {% cycle 'pill-violet' 'pill-cyan' 'pill-green' 'pill-amber' 'pill-rose' 'pill-violet' %}" style="margin-bottom:6px;">Month {{ m.month_number }}</span>
+        <h3>{{ m.title }}</h3>
+      </div>
+      <span class="pill pill-cyan">Unlocks Day {{ m.unlock_offset_days }}</span>
+    </div>
+    <p style="font-size:0.84rem;color:#475569;margin-bottom:14px;">{{ m.description }}</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+      <span class="pill pill-green">{{ m.sessions.count }} Study Sessions</span>
+      <span class="pill pill-amber">{{ m.tasks.count }} Tasks</span>
+    </div>
+    {% for s in m.sessions.all %}
+      <div style="padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.85);border:1px solid #E2E8F0;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div style="font-weight:700;font-size:0.85rem;">{{ s.title }}</div>
+          <div style="font-size:0.75rem;color:#64748B;">{{ s.duration_minutes }} min · +{{ s.xp_reward }} XP</div>
+        </div>
+        {% if s.is_weekly_focus %}<span class="pill pill-rose">Weekly Focus</span>{% endif %}
+      </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card" style="margin-top:22px;">
+  <div class="card-header">
+    <h3>🛠️ AI Career Tools</h3>
+    {% if admin_perms.journey_create %}
+    <a href="/admin/app/careertool/add/" class="btn btn-violet">+ Add Tool</a>
+    {% endif %}
+  </div>
+  <div class="kpi-grid" style="margin-bottom:0;">
+    {% for t in tools %}
+    <div class="ai-tool-card at-{% cycle '1' '2' '3' '4' %}">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+        <strong style="font-size:0.96rem;color:#FFFFFF;">{{ t.name }}</strong>
+        {% if t.is_ai_powered %}<span style="background:rgba(255,255,255,0.22);color:#FFFFFF;font-size:0.72rem;font-weight:700;padding:3px 10px;border-radius:999px;">Verified AI</span>{% endif %}
+      </div>
+      <p style="font-size:0.8rem;color:rgba(255,255,255,0.92);line-height:1.45;">{{ t.description }}</p>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

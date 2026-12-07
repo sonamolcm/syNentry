@@ -1,0 +1,14 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Access Restricted | Synentry Admin{% endblock %}
+{% block page_heading %}Access Restricted{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:560px;margin:28px auto;text-align:center;padding:38px 28px;">
+  <div style="width:58px;height:58px;border-radius:18px;background:#FFE4E6;color:#E11D48;display:grid;place-items:center;margin:0 auto 18px;">
+    <i data-lucide="shield-alert" style="width:28px;height:28px;"></i>
+  </div>
+  <h3 style="font-size:1.3rem;font-weight:800;color:#111827;margin-bottom:8px;">403 — Permission Required</h3>
+  <p style="font-size:0.9rem;color:#64748B;margin-bottom:24px;">{{ forbidden_message }}</p>
+  <a href="{{ fallback_href }}" class="btn btn-primary">Return to Permitted Page</a>
+</div>
+{% endblock %}

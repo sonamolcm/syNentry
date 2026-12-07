@@ -1,0 +1,100 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Community & CVs | Synentry Admin{% endblock %}
+{% block page_heading %}Community Feed & AI CVs{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <h3>💬 Community Posts</h3>
+    {% if admin_perms.community_create %}
+    <a href="/admin/app/communitypost/add/" class="btn btn-primary" style="padding:8px 14px;font-size:0.8rem;">+ New Announcement</a>
+    {% endif %}
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Author</th>
+          <th>Post Content</th>
+          <th>Attached CV</th>
+          <th>Engagement</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for post in posts %}
+        <tr>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div class="avatar-circle" style="background:#7C3AED;color:#FFFFFF;">{{ post.author.initials }}</div>
+              <div>
+                <div style="font-weight:700;">{{ post.author.full_name|default:post.author.phone_number }}</div>
+                <div style="font-size:0.74rem;color:#64748B;">{{ post.created_at|date:"d M, h:i A" }}</div>
+              </div>
+            </div>
+          </td>
+          <td style="max-width:340px;">{{ post.content|truncatechars:120 }}</td>
+          <td>
+            {% if post.attached_cv %}
+              <span class="pill pill-green">✓ {{ post.attached_cv.title }} (AI)</span>
+            {% else %}
+              <span class="pill pill-gray">—</span>
+            {% endif %}
+          </td>
+          <td style="font-weight:700;font-size:0.82rem;white-space:nowrap;">
+            <span style="display:inline-flex;align-items:center;gap:4px;margin-right:12px;color:#1E293B;" title="Likes">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="#EF4444" stroke="#EF4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+              {{ post.likes_count }}
+            </span>
+            <span style="display:inline-flex;align-items:center;gap:4px;margin-right:12px;color:#1E293B;" title="Comments">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#334155" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+              {{ post.comments_count }}
+            </span>
+            <span style="display:inline-flex;align-items:center;gap:4px;color:#1E293B;" title="Shares">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#334155" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+              {{ post.shares_count }}
+            </span>
+          </td>
+          <td>
+            {% if post.is_active %}
+              <span class="pill pill-green">Visible</span>
+            {% else %}
+              <span class="pill pill-rose">Hidden</span>
+            {% endif %}
+          </td>
+          <td>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              {% if admin_perms.community_publish or admin_perms.community_moderate or admin_perms.community_edit %}
+              <form method="post" action="{% url 'dashboard-toggle-post' post.id %}" style="display:inline;">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                {% if post.is_active %}
+                  <button type="submit" class="btn btn-amber">Hide</button>
+                {% else %}
+                  <button type="submit" class="btn btn-emerald">Restore</button>
+                {% endif %}
+              </form>
+              {% endif %}
+              {% if admin_perms.community_delete %}
+              <form method="post" action="{% url 'dashboard-delete-post' post.id %}" style="display:inline;" onsubmit="return confirm('Delete post #{{ post.id }} permanently?');">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                <button type="submit" class="btn btn-danger">Delete</button>
+              </form>
+              {% endif %}
+              {% if not admin_perms.community_publish and not admin_perms.community_moderate and not admin_perms.community_edit and not admin_perms.community_delete %}
+                <span class="pill pill-gray">View Only</span>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" style="text-align:center;color:#94A3B8;padding:28px;">No community posts yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+

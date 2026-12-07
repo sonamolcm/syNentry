@@ -1,0 +1,480 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Overview | Synentry Admin{% endblock %}
+{% block page_heading %}Welcome back, Super Admin{% endblock %}
+
+{% block topbar_buttons %}
+<a href="{% url 'dashboard-roles' %}" class="btn btn-primary" style="border-radius:12px;padding:10px 18px;">
+  <i data-lucide="user-plus" style="width:16px;height:16px;"></i> Add Staff
+</a>
+{% endblock %}
+
+{% block content %}
+<style>
+  .sa-dept-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 22px;
+  }
+  .sa-dept-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 20px;
+    padding: 18px 16px 16px;
+    color: #FFFFFF;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 226px;
+    transition: transform 0.22s ease, box-shadow 0.22s ease;
+  }
+  .sa-dept-card:hover {
+    transform: translateY(-4px);
+  }
+  .sa-dept-card::before {
+    content: "";
+    position: absolute;
+    width: 130px;
+    height: 130px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.14);
+    top: -42px;
+    right: -36px;
+    pointer-events: none;
+  }
+  .sa-dept-card::after {
+    content: "";
+    position: absolute;
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+    bottom: -68px;
+    right: -24px;
+    pointer-events: none;
+  }
+  .sa-dept-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.22);
+    backdrop-filter: blur(6px);
+    display: grid;
+    place-items: center;
+    margin-bottom: 14px;
+    position: relative;
+    z-index: 1;
+  }
+  .sa-dept-icon svg { width: 20px; height: 20px; color: #fff; }
+  .sa-dept-title {
+    font-size: 0.92rem;
+    font-weight: 700;
+    line-height: 1.25;
+    margin-bottom: 8px;
+    position: relative;
+    z-index: 1;
+  }
+  .sa-dept-num {
+    font-size: 1.65rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    margin-bottom: 6px;
+    position: relative;
+    z-index: 1;
+  }
+  .sa-dept-sub {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.9);
+    margin-bottom: 14px;
+    position: relative;
+    z-index: 1;
+  }
+  .sa-dept-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: 999px;
+    background: #FFFFFF;
+    color: #1F2438;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 6px 14px rgba(15, 23, 42, 0.14);
+    position: relative;
+    z-index: 1;
+    transition: transform 0.18s ease, background 0.18s ease;
+  }
+  .sa-dept-btn:hover {
+    background: #F8FAFC;
+    transform: translateY(-1px);
+  }
+
+  .sa-middle-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1.05fr);
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+
+  .sa-range-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #F3F0FF;
+    padding: 4px;
+    border-radius: 999px;
+  }
+  .sa-range-tab {
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #64748B;
+    text-decoration: none;
+    transition: all 0.18s ease;
+  }
+  .sa-range-tab.active {
+    background: linear-gradient(135deg, #6D28D9, #7C3AED);
+    color: #FFFFFF;
+    box-shadow: 0 4px 10px rgba(109, 40, 217, 0.28);
+  }
+
+  .sa-audit-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .sa-audit-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 6px;
+    border-radius: 14px;
+    transition: background 0.16s ease;
+  }
+  .sa-audit-item:hover {
+    background: #F8F7FF;
+  }
+  .sa-audit-badge {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .sa-audit-meta {
+    flex: 1;
+    min-width: 0;
+  }
+  .sa-audit-title {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #1E293B;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sa-audit-sub {
+    font-size: 0.73rem;
+    color: #64748B;
+    margin-top: 2px;
+  }
+  .sa-audit-time {
+    font-size: 0.71rem;
+    font-weight: 700;
+    color: #64748B;
+    background: #F1F5F9;
+    padding: 4px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .sa-shortcuts-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .sa-shortcut-tile {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 22px;
+    border-radius: 18px;
+    text-decoration: none;
+    color: #FFFFFF;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .sa-shortcut-tile:hover {
+    transform: translateY(-3px);
+  }
+  .sa-shortcut-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.22);
+    color: #FFFFFF;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .sa-shortcut-title {
+    font-size: 1rem;
+    font-weight: 800;
+    color: #FFFFFF;
+  }
+  .sa-shortcut-sub {
+    font-size: 0.78rem;
+    color: rgba(255, 255, 255, 0.88);
+    margin-top: 3px;
+  }
+
+  @media (max-width: 1360px) {
+    .sa-dept-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 1024px) {
+    .sa-middle-grid { grid-template-columns: 1fr; }
+    .sa-shortcuts-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 680px) {
+    .sa-dept-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>
+
+<!-- 6 Vibrant Department Gradient Cards -->
+<div class="sa-dept-grid">
+  {% for card in cards %}
+  <div class="sa-dept-card" style="background:{{ card.card_bg }};box-shadow:{{ card.card_shadow }};">
+    <div>
+      <div class="sa-dept-icon">
+        <i data-lucide="{{ card.icon }}"></i>
+      </div>
+      <div class="sa-dept-title">{{ card.title }}</div>
+      <div class="sa-dept-num">{{ card.headline }}</div>
+      <div class="sa-dept-sub">{{ card.subtext }}</div>
+    </div>
+    <a href="{{ card.url }}" class="sa-dept-btn">
+      Open Dashboard <i data-lucide="arrow-right" style="width:14px;height:14px;"></i>
+    </a>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Middle Row: Overall Dashboard (Total Bar Graph + Pathway Pie Chart) + Recent Audit Activity -->
+<div class="sa-middle-grid">
+  <div class="card" style="margin-bottom:0;display:flex;flex-direction:column;">
+    <div class="card-header" style="margin-bottom:14px;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <i data-lucide="bar-chart-2" style="width:20px;height:20px;color:#7C3AED;"></i>
+        <h3>Overall Dashboard</h3>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:center;">
+      <div style="position:relative;height:260px;width:100%;">
+        <canvas id="saOverallBarChart"></canvas>
+      </div>
+      <div style="position:relative;height:260px;width:100%;display:flex;align-items:center;justify-content:center;">
+        <canvas id="saOverallPieChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:0;display:flex;flex-direction:column;">
+    <div class="card-header" style="margin-bottom:14px;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <i data-lucide="history" style="width:20px;height:20px;color:#7C3AED;"></i>
+        <h3>Recent Audit Activity</h3>
+      </div>
+      <a href="{% url 'dashboard-audit-logs' %}" style="font-size:0.8rem;font-weight:700;color:#4F46E5;text-decoration:none;display:inline-flex;align-items:center;gap:4px;">
+        View All <i data-lucide="arrow-right" style="width:14px;height:14px;"></i>
+      </a>
+    </div>
+    <div class="sa-audit-list">
+      {% for item in recent_audits %}
+      <div class="sa-audit-item">
+        <div class="sa-audit-badge" style="background:{{ item.bg }};color:{{ item.fg }};">
+          <i data-lucide="{{ item.icon }}" style="width:17px;height:17px;"></i>
+        </div>
+        <div class="sa-audit-meta">
+          <div class="sa-audit-title" title="{{ item.summary }}">{{ item.summary }}</div>
+        </div>
+        <span class="sa-audit-time">{{ item.created_at|timesince }} ago</span>
+      </div>
+      {% empty %}
+      <div style="text-align:center;color:#94A3B8;padding:42px 12px;font-size:0.86rem;">
+        No audit activity recorded yet.
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Row: Colourful Shortcut Cards -->
+<div class="sa-shortcuts-grid">
+  <a href="{% url 'dashboard-roles' %}" class="sa-shortcut-tile" style="background:linear-gradient(135deg,#6D28D9 0%,#9333EA 55%,#EC4899 100%);box-shadow:0 14px 28px rgba(109,40,217,0.24);">
+    <div class="sa-shortcut-icon">
+      <i data-lucide="shield-check" style="width:22px;height:22px;"></i>
+    </div>
+    <div style="flex:1;">
+      <div class="sa-shortcut-title">Role Management</div>
+      <div class="sa-shortcut-sub">Manage {{ roles_count }} roles &amp; {{ staff_count }} staff</div>
+    </div>
+    <div style="width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,0.22);display:grid;place-items:center;">
+      <i data-lucide="arrow-right" style="width:17px;height:17px;color:#fff;"></i>
+    </div>
+  </a>
+
+  <a href="{% url 'dashboard-audit-logs' %}" class="sa-shortcut-tile" style="background:linear-gradient(135deg,#059669 0%,#0D9488 55%,#0EA5E9 100%);box-shadow:0 14px 28px rgba(5,150,105,0.24);">
+    <div class="sa-shortcut-icon">
+      <i data-lucide="file-clock" style="width:22px;height:22px;"></i>
+    </div>
+    <div style="flex:1;">
+      <div class="sa-shortcut-title">Audit Logs</div>
+      <div class="sa-shortcut-sub">View {{ audit_count }} system activities</div>
+    </div>
+    <div style="width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,0.22);display:grid;place-items:center;">
+      <i data-lucide="arrow-right" style="width:17px;height:17px;color:#fff;"></i>
+    </div>
+  </a>
+</div>
+
+<script type="application/json" id="sa-overall-chart-data">
+  {
+    "barLabels": {{ overall_bar_labels_json|safe }},
+    "barCounts": {{ overall_bar_counts_json|safe }},
+    "pathwayLabels": {{ pathway_labels_json|safe }},
+    "pathwayCounts": {{ pathway_counts_json|safe }},
+    "pathwayColors": {{ pathway_colors_json|safe }}
+  }
+</script>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function initSuperAdminCharts() {
+    if (typeof Chart === 'undefined') return;
+    const dataEl = document.getElementById('sa-overall-chart-data');
+    if (!dataEl) return;
+    let payload;
+    try {
+      payload = JSON.parse(dataEl.textContent);
+    } catch (e) {
+      return;
+    }
+
+    const barEl = document.getElementById('saOverallBarChart');
+    if (barEl) {
+      if (window.saOverallBarInstance) {
+        window.saOverallBarInstance.destroy();
+      }
+      window.saOverallBarInstance = new Chart(barEl.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: payload.barLabels,
+          datasets: [{
+            label: 'Platform Totals',
+            data: payload.barCounts,
+            backgroundColor: ['#7C3AED', '#EC4899', '#10B981', '#F59E0B', '#3B82F6', '#8B5CF6'],
+            borderRadius: 10,
+            borderSkipped: false,
+            maxBarThickness: 38
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          plugins: {
+            legend: { display: false },
+            title: {
+              display: true,
+              text: 'All Dashboards Total Metrics',
+              color: '#334155',
+              font: { family: 'Plus Jakarta Sans, sans-serif', size: 12, weight: '700' },
+              padding: { bottom: 10 }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: '#64748B', font: { size: 11, weight: '600' } }
+            },
+            y: {
+              beginAtZero: true,
+              ticks: { precision: 0, color: '#64748B', font: { size: 11, weight: '600' } },
+              grid: { color: 'rgba(148, 163, 184, 0.16)' }
+            }
+          }
+        }
+      });
+    }
+
+    const pieEl = document.getElementById('saOverallPieChart');
+    if (pieEl) {
+      if (window.saOverallPieInstance) {
+        window.saOverallPieInstance.destroy();
+      }
+      const hasPathwayData = (payload.pathwayCounts || []).some(v => v > 0);
+      const pieLabels = hasPathwayData ? payload.pathwayLabels : payload.barLabels.slice(0, 4);
+      const pieCounts = hasPathwayData ? payload.pathwayCounts : payload.barCounts.slice(0, 4);
+      const pieColors = hasPathwayData
+        ? payload.pathwayColors
+        : ['#7C3AED', '#EC4899', '#10B981', '#F59E0B'];
+
+      window.saOverallPieInstance = new Chart(pieEl.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: pieLabels,
+          datasets: [{
+            data: pieCounts,
+            backgroundColor: pieColors,
+            borderWidth: 3,
+            borderColor: '#FFFFFF'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          cutout: '60%',
+          plugins: {
+            title: {
+              display: true,
+              text: hasPathwayData ? 'Pathway Distribution' : 'Platform Share',
+              color: '#334155',
+              font: { family: 'Plus Jakarta Sans, sans-serif', size: 12, weight: '700' },
+              padding: { bottom: 8 }
+            },
+            legend: {
+              position: 'bottom',
+              labels: {
+                usePointStyle: true,
+                pointStyle: 'circle',
+                boxWidth: 8,
+                padding: 10,
+                font: { family: 'Plus Jakarta Sans, sans-serif', size: 11, weight: '600' },
+                color: '#475569'
+              }
+            }
+          }
+        }
+      });
+    }
+  }
+
+  window.updateOverviewCharts = function () {
+    initSuperAdminCharts();
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initSuperAdminCharts);
+  } else {
+    initSuperAdminCharts();
+  }
+</script>
+{% endblock %}

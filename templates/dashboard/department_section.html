@@ -1,0 +1,83 @@
+{% extends "dashboard/base.html" %}
+{% block title %}{{ section_title }} | {{ current_dashboard_title }} | Synentry Admin{% endblock %}
+{% block page_heading %}{{ section_title }}{% endblock %}
+
+{% block topbar_buttons %}
+{% for ex in export_links %}
+<a href="{{ ex.url }}" class="btn btn-soft">
+  <i data-lucide="download" style="width:16px;height:16px;"></i> {{ ex.label }}
+</a>
+{% endfor %}
+{% if create_link %}
+<a href="{{ create_link.url }}" class="btn btn-primary">
+  <i data-lucide="plus" style="width:16px;height:16px;"></i> {{ create_link.label }}
+</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+{% if kpis %}
+<div class="kpi-grid">
+  {% for k in kpis %}
+  <div class="kpi-card {{ k.cls }}">
+    <div class="kpi-top">
+      <span class="kpi-label">{{ k.label }}</span>
+      <div class="kpi-icon"><i data-lucide="{{ k.icon }}"></i></div>
+    </div>
+    <div class="kpi-value">{{ k.value }}</div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header" style="flex-wrap:wrap;gap:12px;">
+    <div>
+      <h3>{{ section_title }}</h3>
+    </div>
+    {% if filter_config %}
+    <form method="get" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <select name="signal" style="padding:8px 12px;border-radius:10px;border:1px solid #CBD5E1;font-size:0.84rem;background:#fff;color:#1E293B;">
+        {% for val, label in filter_config.signal_options %}
+        <option value="{{ val }}" {% if filter_config.signal_filter == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <input
+        type="text"
+        name="q"
+        value="{{ filter_config.search_q }}"
+        placeholder="{{ filter_config.search_placeholder }}"
+        style="padding:8px 12px;border-radius:10px;border:1px solid #CBD5E1;font-size:0.84rem;min-width:220px;"
+      />
+      <button type="submit" class="btn btn-primary" style="padding:8px 14px;">Filter</button>
+      {% if filter_config.search_q or filter_config.signal_filter != 'all' %}
+      <a href="{{ request.path }}" class="btn btn-soft" style="padding:8px 12px;">Reset</a>
+      {% endif %}
+    </form>
+    {% endif %}
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          {% for col in columns %}
+          <th>{{ col }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          {% for cell in row %}
+          <td>{{ cell }}</td>
+          {% endfor %}
+        </tr>
+        {% empty %}
+        <tr><td colspan="{{ columns|length|default:1 }}" style="text-align:center;color:#94A3B8;padding:28px;">No records available.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+

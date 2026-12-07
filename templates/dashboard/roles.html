@@ -1,0 +1,326 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Staff & Role Management | Synentry Admin{% endblock %}
+{% block page_heading %}Staff & Role Management{% endblock %}
+
+{% block content %}
+<div id="disable-live-refresh"></div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h3>{% if edit_role %}Edit Role: {{ edit_role.name }}{% else %}Create Admin Role{% endif %}</h3>
+      {% if edit_role %}
+        <a href="{% url 'dashboard-roles' %}" class="btn btn-soft" style="padding:6px 12px;font-size:0.78rem;">New Role</a>
+      {% endif %}
+    </div>
+    <form method="post" action="{% url 'dashboard-save-role' %}">
+      {% csrf_token %}
+      {% if edit_role %}<input type="hidden" name="role_id" value="{{ edit_role.id }}" />{% endif %}
+
+      <div style="margin-bottom:14px;">
+        <label style="display:block;font-size:0.8rem;font-weight:700;margin-bottom:6px;">Role Name</label>
+        <input type="text" name="name" value="{{ edit_role.name|default:'' }}" class="search-input" style="width:100%;" placeholder="e.g. Finance Admin" required />
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
+        <div>
+          <label style="display:block;font-size:0.8rem;font-weight:700;margin-bottom:6px;">Department</label>
+          <select name="department" class="search-input" style="width:100%;">
+            <option value="">Select Department</option>
+            {% for slug, label in department_choices %}
+              <option value="{{ slug }}" {% if edit_role and edit_role.department == slug %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label style="display:block;font-size:0.8rem;font-weight:700;margin-bottom:6px;">Role Tier</label>
+          <select name="role_type" class="search-input" style="width:100%;">
+            {% for rtype, rlabel in role_type_choices %}
+              <option value="{{ rtype }}" {% if edit_role and edit_role.role_type == rtype %}selected{% endif %}>{{ rlabel }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-bottom:14px;">
+        <label style="display:block;font-size:0.8rem;font-weight:700;margin-bottom:6px;">Description</label>
+        <input type="text" name="description" value="{{ edit_role.description|default:'' }}" class="search-input" style="width:100%;" placeholder="Brief summary of responsibilities" />
+      </div>
+
+      <div style="margin-bottom:14px;">
+        <label style="display:flex;align-items:center;gap:8px;font-size:0.84rem;font-weight:700;cursor:pointer;">
+          <input type="checkbox" name="is_active" {% if not edit_role or edit_role.is_active %}checked{% endif %} style="accent-color:#7C3AED;width:16px;height:16px;" />
+          Role Active
+        </label>
+      </div>
+
+      <div style="margin-bottom:18px;">
+        <div style="font-size:0.8rem;font-weight:700;margin-bottom:10px;">Module & Granular Action Permissions</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;max-height:260px;overflow-y:auto;padding-right:4px;">
+          {% for code, label in permission_choices %}
+          <label style="display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:10px;background:#FAF5FF;border:1px solid #EDE9FE;font-size:0.78rem;font-weight:600;cursor:pointer;">
+            <input type="checkbox" name="permissions" value="{{ code }}"
+              {% if edit_role and code in edit_role.permissions %}checked{% endif %}
+              style="accent-color:#7C3AED;width:15px;height:15px;" />
+            <span>{{ label }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary">{% if edit_role %}Save Role Changes{% else %}Create Role{% endif %}</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3>{% if edit_staff %}Edit Staff: {{ edit_staff.username|default:edit_staff.phone_number }}{% else %}Create Staff Account{% endif %}</h3>
+      {% if edit_staff %}
+        <a href="{% url 'dashboard-roles' %}" class="btn btn-soft" style="padding:6px 12px;font-size:0.78rem;">New Staff</a>
+      {% endif %}
+    </div>
+    <form method="post" action="{% url 'dashboard-assign-role' %}">
+      {% csrf_token %}
+      {% if edit_staff %}
+        <input type="hidden" name="mode" value="edit_staff" />
+        <input type="hidden" name="user_id" value="{{ edit_staff.id }}" />
+      {% else %}
+        <input type="hidden" name="mode" value="create_staff" />
+      {% endif %}
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+        <div>
+          <label style="display:block;font-size:0.8rem;font-weight:700;margin-bottom:5px;">Username</label>
+          <input type="text" name="username" value="{{ edit_staff.username|default:'' }}" class="search-input" style="width:100%;" placeholder="e.g. finance_lead" required />
+        </div>
+        <div>
+          <label style="display:block;font-size:0.8rem;font-weight:700;margin-bottom:5px;">Phone Number</label>
+          <input type="text" name="phone_number" value="{{ edit_staff.phone_number|default:'' }}" class="search-input" style="width:100%;" placeholder="10-digit phone" required />
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+        <div>
+          <label style="display:block;font-size:0.8rem;font-weight:700;margin-bottom:5px;">Full Name</label>
+          <input type="text" name="full_name" value="{{ edit_staff.full_name|default:'' }}" class="search-input" style="width:100%;" placeholder="Full Name" />
+        </div>
+        <div>
+          <label style="display:block;font-size:0.8rem;font-weight:700;margin-bottom:5px;">Email (Optional)</label>
+          <input type="email" name="email" value="{{ edit_staff.email|default:'' }}" class="search-input" style="width:100%;" placeholder="staff@synentry.com" />
+        </div>
+      </div>
+
+      <div style="margin-bottom:12px;">
+        <label style="display:block;font-size:0.8rem;font-weight:700;margin-bottom:5px;">Password {% if edit_staff %}(Leave blank to keep current){% endif %}</label>
+        <input type="password" name="password" class="search-input" style="width:100%;" placeholder="Strong password" {% if not edit_staff %}required{% endif %} />
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+        <div>
+          <label style="display:block;font-size:0.8rem;font-weight:700;margin-bottom:5px;">Assign Department</label>
+          <select name="department" class="search-input" style="width:100%;">
+            <option value="">Auto / Unassigned</option>
+            {% for slug, label in department_choices %}
+              <option value="{{ slug }}" {% if edit_staff and edit_staff.department == slug %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label style="display:block;font-size:0.8rem;font-weight:700;margin-bottom:5px;">Assign Admin Role</label>
+          <select name="role_id" class="search-input" style="width:100%;">
+            <option value="">Unassigned (Read-Only)</option>
+            {% for r in roles %}
+              <option value="{{ r.id }}" {% if edit_staff and edit_staff.admin_role_id == r.id %}selected{% endif %}>{{ r.name }} {% if r.department %}({{ r.department }}){% endif %}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-bottom:12px;">
+        <label style="display:block;font-size:0.8rem;font-weight:700;margin-bottom:5px;">Assigned Pathway Scope (Optional Record Filter)</label>
+        <select name="assigned_pathway_id" class="search-input" style="width:100%;">
+          <option value="">All Pathways</option>
+          {% for p in pathways %}
+            <option value="{{ p.id }}" {% if edit_staff and edit_staff.assigned_pathway_id == p.id %}selected{% endif %}>{{ p.title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      {% if edit_staff %}
+      <div style="margin-bottom:12px;">
+        <label style="display:flex;align-items:center;gap:8px;font-size:0.84rem;font-weight:700;cursor:pointer;">
+          <input type="checkbox" name="is_active" {% if edit_staff.is_active %}checked{% endif %} style="accent-color:#7C3AED;width:16px;height:16px;" />
+          Account Active
+        </label>
+      </div>
+      {% endif %}
+
+      <details style="margin-bottom:16px;background:#FAF5FF;padding:10px 12px;border-radius:12px;border:1px solid #EDE9FE;">
+        <summary style="font-size:0.8rem;font-weight:700;color:#6D28D9;cursor:pointer;">Per-Staff Permission Overrides (Revoke takes precedence over Grant)</summary>
+        <div style="margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div>
+            <div style="font-size:0.75rem;font-weight:800;color:#047857;margin-bottom:6px;">Grant Extra Permissions</div>
+            <div style="max-height:150px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;">
+              {% for code, label in permission_choices %}
+              <label style="font-size:0.74rem;display:flex;align-items:center;gap:6px;">
+                <input type="checkbox" name="grant_permissions" value="{{ code }}" {% if code in edit_staff_grants %}checked{% endif %} />
+                <span>{{ label }}</span>
+              </label>
+              {% endfor %}
+            </div>
+          </div>
+          <div>
+            <div style="font-size:0.75rem;font-weight:800;color:#BE123C;margin-bottom:6px;">Revoke Permissions (Priority)</div>
+            <div style="max-height:150px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;">
+              {% for code, label in permission_choices %}
+              <label style="font-size:0.74rem;display:flex;align-items:center;gap:6px;">
+                <input type="checkbox" name="revoke_permissions" value="{{ code }}" {% if code in edit_staff_revokes %}checked{% endif %} />
+                <span>{{ label }}</span>
+              </label>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <button type="submit" class="btn btn-primary">{% if edit_staff %}Save Staff Changes{% else %}Create & Assign Staff{% endif %}</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3>Configured Admin Roles ({{ roles|length }})</h3>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Role</th>
+          <th>Department & Tier</th>
+          <th>Permissions</th>
+          <th>Staff</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in roles %}
+        <tr>
+          <td>
+            <div style="font-weight:800;">{{ r.name }}</div>
+            <div style="font-size:0.75rem;color:#64748B;">{{ r.description|default:"—" }}</div>
+          </td>
+          <td>
+            {% if r.department %}<span class="pill pill-cyan">{{ r.get_department_display }}</span>{% else %}<span class="pill pill-gray">Global</span>{% endif %}
+            <div style="font-size:0.72rem;color:#64748B;margin-top:4px;">{{ r.get_role_type_display }}</div>
+          </td>
+          <td style="max-width:400px;">
+            {% for perm in r.permissions %}
+              <span class="pill pill-violet" style="margin:2px;">{{ perm }}</span>
+            {% empty %}
+              <span class="pill pill-gray">None</span>
+            {% endfor %}
+          </td>
+          <td style="font-weight:700;">{{ r.staff_count }}</td>
+          <td>
+            {% if r.is_active %}
+              <span class="pill pill-green">Active</span>
+            {% else %}
+              <span class="pill pill-rose">Inactive</span>
+            {% endif %}
+          </td>
+          <td>
+            <a href="?edit={{ r.id }}" class="btn btn-blue">Edit</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" style="text-align:center;color:#94A3B8;padding:24px;">No roles configured yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3>Staff & Super Admin Accounts</h3>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Staff Account</th>
+          <th>Department & Role</th>
+          <th>Status</th>
+          <th>Quick Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in staff_users %}
+        <tr>
+          <td>
+            <div style="font-weight:700;">{{ s.username|default:s.phone_number }} · {{ s.full_name|default:"Staff" }}</div>
+            <div style="font-size:0.75rem;color:#64748B;">{{ s.formatted_phone }}{% if s.assigned_pathway %} · Scope: {{ s.assigned_pathway.title }}{% endif %}</div>
+          </td>
+          <td>
+            {% if s.is_superuser %}
+              <span class="pill pill-green">Super Admin (Full Access)</span>
+            {% else %}
+              {% if s.effective_department %}
+                <span class="pill pill-cyan">{{ s.effective_department|title }}</span>
+              {% endif %}
+              {% if s.admin_role %}
+                <span class="pill pill-violet">{{ s.admin_role.name }}</span>
+              {% else %}
+                <span class="pill pill-amber">Unassigned</span>
+              {% endif %}
+            {% endif %}
+          </td>
+          <td>
+            {% if s.is_active %}
+              <span class="pill pill-green">Active</span>
+            {% else %}
+              <span class="pill pill-rose">Deactivated</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if s.is_superuser %}
+              <span class="pill pill-gray">Protected</span>
+            {% else %}
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <a href="?edit_staff={{ s.id }}" class="btn btn-blue">Edit</a>
+                {% if s.effective_department %}
+                  <a href="{% url 'dashboard-dept-home' s.effective_department %}" class="btn btn-violet">Open Dashboard</a>
+                {% endif %}
+                <form method="post" action="{% url 'dashboard-assign-role' %}" style="display:inline;">
+                  {% csrf_token %}
+                  <input type="hidden" name="mode" value="toggle_active" />
+                  <input type="hidden" name="user_id" value="{{ s.id }}" />
+                  {% if s.is_active %}
+                    <button type="submit" class="btn btn-rose">Deactivate</button>
+                  {% else %}
+                    <button type="submit" class="btn btn-emerald">Activate</button>
+                  {% endif %}
+                </form>
+                <form method="post" action="{% url 'dashboard-assign-role' %}" style="display:flex;gap:6px;align-items:center;">
+                  {% csrf_token %}
+                  <input type="hidden" name="user_id" value="{{ s.id }}" />
+                  <select name="role_id" class="search-input" style="min-width:170px;padding:6px 9px;">
+                    <option value="">Unassigned</option>
+                    {% for r in roles %}
+                      <option value="{{ r.id }}" {% if s.admin_role_id == r.id %}selected{% endif %}>{{ r.name }}</option>
+                    {% endfor %}
+                  </select>
+                  <button type="submit" class="btn btn-emerald">Save Role</button>
+                </form>
+              </div>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

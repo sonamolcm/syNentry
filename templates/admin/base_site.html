@@ -1,0 +1,266 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | Synentry Admin{% endblock %}
+
+{% block dark-mode-vars %}{% endblock %}
+
+{% block extrastyle %}
+{{ block.super }}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root,
+  html[data-theme="dark"],
+  html[data-theme="light"] {
+    --primary: #7C3AED;
+    --secondary: #4F46E5;
+    --accent: #C4B5FD;
+    --primary-fg: #ffffff;
+    --body-fg: #1E1B4B;
+    --body-bg: #F6F5FF;
+    --body-quiet-color: #64748B;
+    --body-loud-color: #1E1B4B;
+    --header-bg: linear-gradient(135deg, #4F46E5 0%, #7C3AED 55%, #9333EA 100%);
+    --header-color: #ffffff;
+    --header-link-color: #ffffff;
+    --breadcrumbs-bg: #ffffff;
+    --breadcrumbs-fg: #4B5563;
+    --breadcrumbs-link-fg: #6D28D9;
+    --link-fg: #6D28D9;
+    --link-hover-color: #4C1D95;
+    --link-selected-fg: #4F46E5;
+    --hairline-color: #E2E8F0;
+    --border-color: #CBD5E1;
+    --darkened-bg: #FFFFFF;
+    --selected-bg: #EDE9FE;
+    --selected-row: #F5F3FF;
+    --button-bg: #7C3AED;
+    --button-fg: #ffffff;
+    --button-hover-bg: #6D28D9;
+    --default-button-bg: #4F46E5;
+    --default-button-hover-bg: #4338CA;
+    --delete-button-bg: #E11D48;
+    --delete-button-hover-bg: #BE123C;
+    --object-tools-bg: #4F46E5;
+    --object-tools-fg: #ffffff;
+    --object-tools-hover-bg: #4338CA;
+    --message-success-bg: #ECFDF5;
+    --message-warning-bg: #FFFBEB;
+    --message-error-bg: #FFF1F2;
+    --font-family-primary: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  body {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+    background: linear-gradient(125deg, #DCD3FA 0%, #EED8FA 48%, #FBE0EC 100%) !important;
+    background-attachment: fixed !important;
+    color: #1E1B4B !important;
+  }
+
+  #header {
+    background: linear-gradient(90deg, #5E2BE2 0%, #7E4BEA 55%, #EC4899 100%) !important;
+    box-shadow: 0 8px 24px rgba(139, 92, 246, 0.25);
+    padding: 14px 28px !important;
+    border-bottom: none !important;
+  }
+
+  #site-name a {
+    font-weight: 800 !important;
+    font-size: 1.25rem !important;
+    letter-spacing: -0.02em;
+    color: #ffffff !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .syn-brand-logo {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    object-fit: cover;
+    border: 1.5px solid rgba(255, 255, 255, 0.3);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  }
+
+  div.breadcrumbs {
+    background: #ffffff !important;
+    color: #4B5563 !important;
+    border-bottom: 1px solid #EDE9FE !important;
+    padding: 12px 28px !important;
+    font-weight: 500;
+  }
+
+  div.breadcrumbs a {
+    color: #7C3AED !important;
+    font-weight: 600;
+  }
+
+  #content h1, #content h2, #content h3 {
+    color: #1E1B4B !important;
+  }
+
+  .module {
+    border-radius: 16px !important;
+    overflow: hidden;
+    border: 1px solid #DDD6FE !important;
+    box-shadow: 0 6px 20px rgba(79, 70, 229, 0.06) !important;
+    background: #ffffff !important;
+    color: #1E1B4B !important;
+  }
+
+  .module h2, .module caption, .inline-group h2 {
+    background: linear-gradient(90deg, #6D28D9 0%, #4F46E5 100%) !important;
+    color: #ffffff !important;
+    font-weight: 700 !important;
+    padding: 12px 16px !important;
+    letter-spacing: 0.01em;
+  }
+
+  /* High-contrast visible form inputs, labels, selects & textareas */
+  .form-row {
+    border-bottom: 1px solid #F1F5F9 !important;
+    padding: 14px 18px !important;
+    background: #FFFFFF !important;
+  }
+
+  label, .form-row label, .aligned label, .form-row p, .readonly {
+    color: #1E1B4B !important;
+    font-weight: 600 !important;
+  }
+
+  .help, p.help, div.help {
+    color: #64748B !important;
+  }
+
+  input[type="text"],
+  input[type="password"],
+  input[type="email"],
+  input[type="number"],
+  input[type="url"],
+  input[type="tel"],
+  input[type="date"],
+  input[type="time"],
+  input[type="search"],
+  textarea,
+  select,
+  .vTextField,
+  .vDateField,
+  .vTimeField,
+  .vIntegerField,
+  .vURLField,
+  .vLargeTextField {
+    background-color: #FFFFFF !important;
+    color: #1E1B4B !important;
+    border: 1.5px solid #CBD5E1 !important;
+    border-radius: 10px !important;
+    padding: 9px 12px !important;
+    font-family: inherit !important;
+    font-size: 0.9rem !important;
+    opacity: 1 !important;
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+  }
+
+  input[type="text"]:focus,
+  input[type="password"]:focus,
+  input[type="email"]:focus,
+  input[type="number"]:focus,
+  input[type="url"]:focus,
+  input[type="date"]:focus,
+  textarea:focus,
+  select:focus,
+  .vTextField:focus,
+  .vDateField:focus {
+    border-color: #7C3AED !important;
+    box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.16) !important;
+    outline: none !important;
+  }
+
+  input[type="checkbox"], input[type="radio"] {
+    accent-color: #7C3AED;
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+  }
+
+  .selector select {
+    background-color: #FFFFFF !important;
+    color: #1E1B4B !important;
+    border: 1.5px solid #CBD5E1 !important;
+  }
+
+  .submit-row {
+    background: #FFFFFF !important;
+    border: 1px solid #DDD6FE !important;
+    border-radius: 14px !important;
+    padding: 14px 18px !important;
+    margin-top: 16px !important;
+  }
+
+  .button, input[type=submit], input[type=button], .submit-row input, a.button {
+    border-radius: 10px !important;
+    font-weight: 600 !important;
+    padding: 9px 16px !important;
+    transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+  }
+
+  .button:hover, input[type=submit]:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 14px rgba(124, 58, 237, 0.28);
+  }
+
+  #changelist table, #result_list {
+    background: #FFFFFF !important;
+    color: #1E1B4B !important;
+  }
+
+  #result_list th, #result_list td {
+    color: #1E1B4B !important;
+    border-bottom: 1px solid #F1F5F9 !important;
+  }
+
+  #changelist-filter {
+    border-radius: 16px !important;
+    border: 1px solid #EDE9FE !important;
+    overflow: hidden;
+    background: #ffffff !important;
+    color: #1E1B4B !important;
+    box-shadow: 0 4px 14px rgba(79, 70, 229, 0.05);
+  }
+
+  #changelist-filter h2 {
+    background: linear-gradient(90deg, #6D28D9 0%, #4F46E5 100%) !important;
+    color: #ffffff !important;
+  }
+
+  #changelist-filter h3, #changelist-filter a {
+    color: #334155 !important;
+  }
+
+  #changelist-filter li.selected a {
+    color: #7C3AED !important;
+    font-weight: 700;
+  }
+
+  .login #container {
+    border-radius: 20px !important;
+    border: 1px solid #EDE9FE !important;
+    box-shadow: 0 20px 50px rgba(109, 40, 217, 0.15) !important;
+    overflow: hidden;
+    background: #FFFFFF !important;
+  }
+</style>
+{% endblock %}
+
+{% block branding %}
+<div id="site-name">
+  <a href="/dashboard/">
+    <img src="{% static 'images/synentry-logo.png' %}" alt="SyNentry Logo" class="syn-brand-logo" />
+    <span>SyNentry Admin</span>
+  </a>
+</div>
+{% endblock %}
+
+{% block usertools %}{% endblock %}

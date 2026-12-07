@@ -1,0 +1,85 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Payments | Synentry Admin{% endblock %}
+{% block page_heading %}Membership Payments{% endblock %}
+
+{% block topbar_buttons %}
+{% if admin_perms.payments_export %}
+<a href="{% url 'dashboard-export-payments' %}?status={{ status_filter }}{% if current_dept %}&dept={{ current_dept }}{% endif %}" class="btn btn-soft">
+  <i data-lucide="download" style="width:16px;height:16px;"></i> Export CSV
+</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="kpi-grid">
+  <div class="kpi-card kpi-emerald">
+    <div class="kpi-top"><span class="kpi-label">Collected Revenue</span><div class="kpi-icon"><i data-lucide="indian-rupee"></i></div></div>
+    <div class="kpi-value">₹{{ total_revenue }}</div>
+  </div>
+  <div class="kpi-card kpi-violet">
+    <div class="kpi-top"><span class="kpi-label">Paid Orders</span><div class="kpi-icon"><i data-lucide="check-circle-2"></i></div></div>
+    <div class="kpi-value">{{ paid_count }}</div>
+  </div>
+  <div class="kpi-card kpi-rose">
+    <div class="kpi-top"><span class="kpi-label">Cancelled Orders</span><div class="kpi-icon"><i data-lucide="x-circle"></i></div></div>
+    <div class="kpi-value">{{ cancelled_count }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3>Transaction Log</h3>
+    <div class="filter-bar">
+      <a href="?status=all{% if current_dept %}&dept={{ current_dept }}{% endif %}" class="tab-pill {% if status_filter == 'all' %}active{% endif %}">All</a>
+      <a href="?status=paid{% if current_dept %}&dept={{ current_dept }}{% endif %}" class="tab-pill {% if status_filter == 'paid' %}active{% endif %}">Paid</a>
+      <a href="?status=cancelled{% if current_dept %}&dept={{ current_dept }}{% endif %}" class="tab-pill {% if status_filter == 'cancelled' %}active{% endif %}">Cancelled</a>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Order ID</th>
+          <th>Method</th>
+          <th>Amount</th>
+          <th>Status</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in payments %}
+        <tr>
+          <td>
+            <div style="font-weight:700;">{{ p.user.full_name|default:"User" }}</div>
+            <div style="font-size:0.75rem;color:#64748B;">{{ p.user.formatted_phone }}</div>
+          </td>
+          <td style="font-family:monospace;font-size:0.8rem;">{{ p.razorpay_order_id }}</td>
+          <td>
+            {% if p.payment_method %}
+              <span class="pill pill-cyan">{{ p.payment_method|upper }} {% if p.payment_method_detail %}· {{ p.payment_method_detail }}{% endif %}</span>
+            {% else %}
+              <span class="pill pill-gray">—</span>
+            {% endif %}
+          </td>
+          <td style="font-weight:800;">₹{{ p.amount }}</td>
+          <td>
+            {% if p.status == 'paid' %}
+              <span class="pill pill-green">Paid</span>
+            {% elif p.status == 'cancelled' %}
+              <span class="pill pill-rose">Cancelled</span>
+            {% else %}
+              <span class="pill pill-amber">{{ p.status|title }}</span>
+            {% endif %}
+          </td>
+          <td style="font-size:0.8rem;color:#64748B;">{{ p.created_at|date:"d M Y, h:i A" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" style="text-align:center;color:#94A3B8;padding:28px;">No transactions found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
